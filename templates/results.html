@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Translation Results - LegalEase</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            color: var(--primary) !important;
+        }
+        
+        .document-card {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .nav-tabs .nav-link {
+            padding: 1rem 1.5rem;
+            border: none;
+            color: var(--primary);
+            font-weight: 500;
+        }
+        
+        .nav-tabs .nav-link.active {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+        }
+        
+        .tab-content {
+            padding: 1.5rem;
+            background: white;
+            border-radius: 0 0.5rem 0.5rem 0.5rem;
+            box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.05);
+        }
+        
+        .translation-text {
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-family: inherit;
+            line-height: 1.6;
+            padding: 1rem;
+            background-color: #f8f9fa;
+            border-radius: 0.375rem;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        
+        .btn-primary {
+            background-color: var(--secondary);
+            border-color: var(--secondary);
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+        
+        .disclaimer {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0.375rem;
+        }
+        
+        .error-badge {
+            background-color: var(--accent);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            margin-left: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="bi bi-translate me-2"></i>LegalEase
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('index') }}">
+                    <i class="bi bi-plus-circle me-1"></i> New Translation
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <div class="row">
+            <div class="col-lg-12">
+                <!-- Document Info -->
+                <div class="document-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2>Translation Results</h2>
+                            <p class="text-muted mb-0">Original file: {{ document.original_filename }}</p>
+                            <p class="text-muted">Processed on: {{ document.created_at.strftime('%Y-%m-%d at %H:%M') }}</p>
+                        </div>
+                        <div>
+                            <a href="{{ url_for('index') }}" class="btn btn-outline-primary">
+                                <i class="bi bi-plus-circle me-1"></i> New Translation
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Disclaimer -->
+                <div class="disclaimer">
+                    <h5><i class="bi bi-exclamation-triangle me-2"></i>Important Disclaimer</h5>
+                    <p class="mb-0">
+                        This is a machine-assisted translation of a simplified version of a legal document. 
+                        It is intended for informational purposes only and should not be considered a legally binding document. 
+                        For exact legal terms and binding advice, please consult the original document and a qualified legal professional.
+                    </p>
+                </div>
+
+                <!-- Translation Tabs -->
+                <ul class="nav nav-tabs" id="translationTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="original-tab" data-bs-toggle="tab" data-bs-target="#original" type="button" role="tab">
+                            <i class="bi bi-file-text me-1"></i> Original
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="simplified-tab" data-bs-toggle="tab" data-bs-target="#simplified" type="button" role="tab">
+                            <i class="bi bi-file-earmark-text me-1"></i> Simplified English
+                        </button>
+                    </li>
+                    {% for lang_code, text in translations.items() %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="{{ lang_code }}-tab" data-bs-toggle="tab" data-bs-target="#{{ lang_code }}" type="button" role="tab">
+                            <i class="bi bi-translate me-1"></i> {{ language_names[lang_code] }}
+                            {% if text.startswith('Translation error:') %}
+                            <span class="error-badge">Error</span>
+                            {% endif %}
+                        </button>
+                    </li>
+                    {% endfor %}
+                </ul>
+                
+                <div class="tab-content" id="translationTabsContent">
+                    <!-- Original Text -->
+                    <div class="tab-pane fade show active" id="original" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+                            <h4>Original Document Text</h4>
+                        </div>
+                        <div class="translation-text">{{ document.processed_text }}</div>
+                    </div>
+                    
+                    <!-- Simplified English -->
+                    <div class="tab-pane fade" id="simplified" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+                            <h4>Simplified English Version</h4>
+                        </div>
+                        <div class="translation-text">{{ document.simplified_text }}</div>
+                    </div>
+                    
+                    <!-- Language Translations -->
+                    {% for lang_code, text in translations.items() %}
+                    <div class="tab-pane fade" id="{{ lang_code }}" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+                            <h4>{{ language_names[lang_code] }} Translation</h4>
+                        </div>
+                        {% if text.startswith('Translation error:') %}
+                        <div class="alert alert-warning">
+                            <h5><i class="bi bi-exclamation-triangle me-2"></i>Translation Issue</h5>
+                            <p>The translation service encountered an error. Please try again later or contact support if the issue persists.</p>
+                            <p class="mb-0"><strong>Error details:</strong> {{ text }}</p>
+                        </div>
+                        {% endif %}
+                        <div class="translation-text">{{ text }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center mt-5">
+        <div class="container">
+            <p>&copy; 2023 LegalEase. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
